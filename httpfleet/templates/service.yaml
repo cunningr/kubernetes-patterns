@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "httpfleet.fullname" . }}
+  labels:
+    {{- include "httpfleet.labels" . | nindent 4 }}
+    {{- with .Values.service.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  annotations:
+    {{- with .Values.service.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: 80
+      targetPort: http    # Must match containerPort name in deployment
+      protocol: TCP
+      name: http
+    - port: 8080
+      targetPort: ecoserver-http    # Must match containerPort name in deployment
+      protocol: TCP
+      name: ecoserver-http
+  {{- if .Values.tls.enabled }}
+    - port: 443
+      targetPort: https   # Must match containerPort name in deployment
+      protocol: TCP
+      name: https
+  {{- end }}
+  selector:
+    {{- include "httpfleet.selectorLabels" . | nindent 4 }}

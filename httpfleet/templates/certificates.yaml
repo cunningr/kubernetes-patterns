@@ -1,0 +1,19 @@
+{{- if .Values.tls.enabled }}
+{{- if eq .Values.tls.mode "helm" }}
+{{- /*
+Generate a leaf certificate signed by a runtime CA.
+Note: This means certs change on every helm deploy/upgrade
+*/ -}}
+{{- $ca := genCA "helm-generated-ca" 3650 }}
+{{- $cert := genSignedCert .Values.tls.commonName nil (list .Values.tls.commonName) 365 $ca }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "httpfleet.fullname" . }}-tls
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ $cert.Cert | b64enc }}
+  tls.key: {{ $cert.Key | b64enc }}
+  ca.crt:  {{ $ca.Cert | b64enc }}
+{{- end }}
+{{- end }}
