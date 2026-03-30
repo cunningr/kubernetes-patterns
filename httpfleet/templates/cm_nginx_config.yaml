@@ -1,0 +1,117 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "httpfleet.fullname" . }}
+data:
+  nginx.conf: |
+    user  nginx;
+    worker_processes  auto;
+
+    error_log  /var/log/nginx/error.log notice;
+    pid        /var/run/nginx.pid;
+
+
+    events {
+        worker_connections  1024;
+    }
+
+
+    http {
+        include       /etc/nginx/mime.types;
+        default_type  application/octet-stream;
+
+        # Define custom logging format (overrides the default)
+        log_format  main  'ORIGIN: $proxy_protocol_addr - $remote_addr [$time_local] "$request" '
+                          '$status $body_bytes_sent "$http_referer" '
+                          '"$http_user_agent" "$http_x_forwarded_for"';
+
+        access_log  /var/log/nginx/access.log  main;
+
+        sendfile        on;
+        #tcp_nopush     on;
+
+        keepalive_timeout  65;
+
+        #gzip  on;
+
+        include /etc/nginx/conf.d/default.conf;
+    }
+  default.conf: |
+    server {
+      # listen 80 proxy_protocol;
+      listen 80;
+      listen  [::]:80;
+      server_name  localhost;
+
+      include /etc/nginx/conf.d/fleet-locations.conf;
+
+      # error_page   500 502 503 504  /50x.html;
+      # location = /50x.html {
+      #     root   /usr/share/nginx/html;
+      # }
+    }
+
+    {{- if .Values.tls.enabled }}
+    server {
+      # listen 443 ssl proxy_protocol;
+      listen 443 ssl;
+      listen [::]:443 ssl;
+      server_name localhost;
+
+      ssl_certificate /etc/nginx/tls/tls.crt;
+      ssl_certificate_key /etc/nginx/tls/tls.key;
+
+      include /etc/nginx/conf.d/fleet-locations.conf;
+
+      # error_page   500 502 503 504  /50x.html;
+      # location = /50x.html {
+      #     root   /usr/share/nginx/html;
+      # }
+    }
+    {{- end }}
+  fleet-locations.conf: |
+    location / {
+            default_type text/plain;
+            return 200 "Welcome!\nYour IP is: $remote_addr\n";
+    }
+    location /host {
+        default_type text/plain;
+        set $cluster "{{ .Values.cluster }}";
+        return 200 "You landed on host: $cluster/$hostname\nYour IP is: $remote_addr\n";
+    }
+    location /host.json {
+        default_type application/json;
+        set $cluster "{{ .Values.cluster }}";
+        return 200 '{"host":"$cluster/$hostname","your_ip":"$remote_addr"}';
+    }
+    location /danger {
+        default_type text/plain;
+        return 403 "⚠️ Danger zone! Access is forbidden.\n";
+    }
+    location /headers.json {
+        default_type application/json;
+        return 200 '{
+      "host": "$host",
+      "user_agent": "$http_user_agent",
+      "accept": "$http_accept",
+      "accept_encoding": "$http_accept_encoding",
+      "accept_language": "$http_accept_language",
+      "x_forwarded_for": "$http_x_forwarded_for",
+      "x_real_ip": "$http_x_real_ip",
+      "remote_addr": "$remote_addr"
+    }';
+    }
+    location /headers {
+        default_type text/plain;
+        return 200
+    "Host: $host
+    User-Agent: $http_user_agent
+    Accept: $http_accept
+    Accept-Encoding: $http_accept_encoding
+    Accept-Language: $http_accept_language
+    X-Forwarded-For: $http_x_forwarded_for
+    X-Real-IP: $http_x_real_ip
+    Remote-Addr: $remote_addr
+    ";
+    }
