@@ -1,0 +1,15 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: my-custom-dashboard
+  namespace: <your-namespace>
+spec:
+  # 1. This MUST match your Grafana CR labels (same as your Datasource)
+  instanceSelector:
+    matchLabels:
+      dashboards: "grafana-a"
+  
+  # 2. Point it to your existing ConfigMap
+  configMapRef:
+    name: cilium-high-level-health-hl-dashboard
+    key: cilium-high-level-health.json

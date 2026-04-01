@@ -1,0 +1,22 @@
+---
+apiVersion: "isovalent.com/v1"
+kind: IsovalentClusterwideNetworkPolicy
+metadata:
+  name: default-prod-to-egress
+spec:
+  endpointSelector:
+    matchLabels:
+      # This policy applies to all pods in namespaces labeled 'environment: production'
+      io.cilium.k8s.namespace.labels.environment: "production"
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: kube-system
+        k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - port: '53'
+        protocol: UDP
+      rules:
+        dns:
+        - matchPattern: '*'

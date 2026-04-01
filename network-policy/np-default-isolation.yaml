@@ -1,0 +1,26 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-onboarding-isolation
+  # namespace: <your-namespace>
+spec:
+  podSelector: {} # Selects all pods in this namespace
+  policyTypes:
+  - Ingress
+  ingress:
+  # 1. Allow communication within the same namespace (Local Traffic)
+  - from:
+    - podSelector: {} 
+
+  # 2. Allow ingress from the Monitoring namespace
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          network.openshift.io/policy-group: monitoring
+
+  # 3. Allow ingress from the OCP Router (Ingress) namespace
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          network.openshift.io/policy-group: ingress

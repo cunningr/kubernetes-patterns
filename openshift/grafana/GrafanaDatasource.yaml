@@ -1,0 +1,28 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: openshift-thanos
+  namespace: openshift-operators
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana-a  # Must match labels on your 'Grafana' CR
+  allowCrossNamespaceImport: true
+  datasource:
+    name: Prometheus
+    type: prometheus
+    url: https://thanos-querier.openshift-monitoring.svc.cluster.local:9091
+    access: proxy
+    isDefault: true
+    jsonData:
+      httpHeaderName1: 'Authorization'
+      tlsSkipVerify: true
+    secureJsonData:
+      # This tells the Operator: "Go get the 'token' key from this secret"
+      httpHeaderValue1: "Bearer ${token}"
+  valuesFrom:
+    - targetPath: "secureJsonData.httpHeaderValue1"
+      valueFrom:
+        secretKeyRef:
+          name: grafana-sa-token
+          key: token
